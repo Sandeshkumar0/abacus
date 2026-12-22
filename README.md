@@ -1,6 +1,6 @@
 # AbacusMaster
 
-A role-based learning management platform for students, teachers, and parents, built with Django, PostgreSQL, Channels, and optional AI-assisted learning workflows.
+A Django learning platform for abacus practice, classroom workflows and parent progress tracking.
 
 AbacusMaster brings course delivery, assessments, attendance, communication, and performance analytics into one application. The project is designed around explicit role boundaries: students learn and submit work, teachers manage instruction and evaluation, and parents follow a linked child's progress.
 

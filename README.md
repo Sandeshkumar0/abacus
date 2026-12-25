@@ -1,93 +1,192 @@
-# Abacus
+# AbacusMaster
 
-A Django education portal with student, teacher, and parent workflows. The repository combines public course pages with assignments, exams, attendance, learning resources, and portal notifications.
+A Django learning platform for abacus practice, classroom workflows and parent progress tracking.
 
-## Features in the codebase
+AbacusMaster brings course delivery, assessments, attendance, communication, and performance analytics into one application. The project is designed around explicit role boundaries: students learn and submit work, teachers manage instruction and evaluation, and parents follow a linked child's progress.
 
-- Custom accounts and role-specific student, teacher, and parent profiles.
-- Sections, teacher assignments, and parent–student relationships.
-- Questions, student answers, exams, feedback, and queries.
-- Courses, subjects, chapters, resources, and learning-performance records.
-- Attendance, timetables, holidays, announcements, and messages.
-- Django Channels infrastructure for portal notifications.
-- Optional AI-assisted learning and lecture-note utilities, which need their own service credentials and media dependencies.
+## Product capabilities
 
-This is a project overview, not a claim of production deployment or measured learning outcomes.
+### Students
 
-## Stack
+- Browse subjects, chapters, notes, and learning resources
+- Complete assignments, exams, and generated practice questions
+- Review remarks, responses, attendance, holidays, and performance graphs
+- Use a virtual abacus and AI-assisted learning tools
+- Download answer and exam reports as PDFs
 
-Python, Django, Django templates, HTML/CSS/JavaScript, PostgreSQL, Django Channels, and Daphne. Redis is optional for shared channel and cache backends. Document and media utilities use packages such as ReportLab, yt-dlp, and Whisper.
+### Teachers
 
-## Structure
+- Manage sections, subjects, chapters, resources, and student records
+- Create assignments and exams, grade submissions, and publish remarks
+- Record attendance and class messages
+- Export student records to CSV
+- Organize groups and competitions
+- View dashboard metrics and students who may need intervention
 
-```text
-abacus_site/    Django configuration and top-level routes
-accounts/       Custom users, profiles, role relationships, and authentication
-core/           Public pages and shared portal templates
-dashboard/      Learning workflows, notifications, views, and models
-static/         Stylesheets, scripts, and images
-docs/           Workflow and architecture notes
-scripts/        Data/setup/debug utilities; inspect before running
+### Parents
+
+- Link and switch between children
+- Review assignments, notes, announcements, holidays, and exam portions
+- Follow performance data and teacher communication
+- Request simplified explanations of assignments and remarks
+
+### Platform
+
+- Custom email-based user model with student, teacher, and parent roles
+- Centralized section-, student-, and subject-level access control
+- Real-time notifications through Django Channels
+- PostgreSQL persistence with optional Redis cache and channel layer
+- Multilingual configuration for English, Hindi, Tamil, Odia, Punjabi, and Bengali
+- SendGrid email delivery and optional Groq-powered learning utilities
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Browser[Server-rendered web UI] --> Django[Django application]
+    Django --> Core[core: public site and content]
+    Django --> Accounts[accounts: identity and roles]
+    Django --> Dashboard[dashboard: learning workflows]
+    Dashboard --> Postgres[(PostgreSQL)]
+    Dashboard --> Channels[Django Channels]
+    Channels --> Redis[(Redis - optional)]
+    Dashboard --> AI[Groq / learning utilities]
+    Django --> Email[SendGrid]
 ```
 
-Start with [the project map](docs/PROJECT_STRUCTURE.md), [portal workflow guide](docs/EMESYS_Portal_Workflow_Guide.md), and [feature map](FEATURE_MAP.md). `core/templates.pre_revert.*` and other backup files are historical copies, not the active templates.
+The codebase is divided into three Django apps:
 
-## Local setup
+- `core/` — public pages, blog, contact, newsletter, and shared templates
+- `accounts/` — custom users, profiles, sections, authentication, and teacher assignments
+- `dashboard/` — courses, exams, submissions, analytics, notifications, and role dashboards
 
-Prerequisites: Python with `venv`, PostgreSQL, and a dedicated local database and database user. The settings require PostgreSQL; SQLite is not the current default. The repository does not pin a Python interpreter version or provide a lockfile, so the complete installation needs a fresh-environment verification before claiming a supported version range.
+For a feature-by-feature code index, see [`FEATURE_MAP.md`](FEATURE_MAP.md).
+
+## Technology stack
+
+| Area | Technology |
+| --- | --- |
+| Application | Python, Django 5 |
+| Database | PostgreSQL |
+| Realtime | Django Channels, Daphne, optional Redis |
+| UI | Django templates, HTML, CSS, JavaScript |
+| Documents | ReportLab, Pillow |
+| AI utilities | Groq-compatible API integration, optional media/transcript tooling |
+| Email | SendGrid SMTP |
+
+## Local development
+
+### Prerequisites
+
+- Python with venv; verify compatibility in a fresh environment because the interpreter version and full dependency set are not locked
+- PostgreSQL
+- Redis only when testing the production-style channel layer or cache
+
+### 1. Clone and install
 
 ```bash
 git clone https://github.com/Sandeshkumar0/abacus.git
 cd abacus
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m venv .venv
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
 ```
 
-On Windows, activate with `.venv\Scripts\activate`. The dependency list includes the media/ML utilities, so installation can be considerably larger than a minimal Django app. `requirements-prod.txt` contains additional Redis packages; it is not a replacement for `requirements.txt`.
+### 2. Configure the environment
 
-Create a root `.env` using your own local database credentials:
+Create a `.env` file in the repository root:
 
 ```dotenv
+DJANGO_SECRET_KEY=replace-with-a-long-random-value
 DJANGO_DEBUG=True
-DB_NAME=abacus_local
-DB_USER=your_local_database_user
-DB_PASSWORD=your_local_database_password
+
+DB_NAME=abacus
+DB_USER=postgres
+DB_PASSWORD=postgres
 DB_HOST=127.0.0.1
 DB_PORT=5432
-CHANNEL_LAYER_BACKEND=channels.layers.InMemoryChannelLayer
-USE_REDIS_CACHE=False
+
+# Optional integrations
+GROQ_API_KEY=
+GROQ_MODEL=llama-3.3-70b-versatile
+SENDGRID_API_KEY=
+DEFAULT_FROM_EMAIL=AbacusMaster <noreply@example.com>
+FRANCHISE_NOTIFY_EMAIL=admin@example.com
 ```
 
-Create that database and grant the user access using your PostgreSQL administration tool. Then run:
+For Redis-backed realtime events in a deployed environment:
+
+```dotenv
+CHANNEL_LAYER_BACKEND=channels_redis.core.RedisChannelLayer
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+USE_REDIS_CACHE=True
+REDIS_URL=redis://127.0.0.1:6379/1
+```
+
+Never commit a real `.env` file or provider credentials.
+
+### 3. Initialize and run
 
 ```bash
-python manage.py check
 python manage.py migrate
 python manage.py createsuperuser
 python manage.py runserver
 ```
 
-Open `http://127.0.0.1:8000/` for the public site, `/portal/` for the portal landing page, and `/admin/` for Django administration. Use the admin interface to create synthetic course and account data for a local demonstration.
+Open `http://127.0.0.1:8000`.
 
-## Configuration and optional services
+For the ASGI server used by Channels:
 
-- For a multi-process notification service, configure the Redis-backed channel layer instead of the in-memory development layer.
-- Email behavior is configured in `abacus_site/settings.py`; verify it before testing email flows. The backend is currently selected in code rather than by an `EMAIL_BACKEND` environment switch.
-- AI and media helpers need the corresponding provider configuration and, for relevant media processing, external tools such as FFmpeg. These integrations were not exercised in this review.
-- Existing setup and recovery scripts can change or reset data. Read them first; they are not part of the default quick start above.
+```bash
+daphne -b 0.0.0.0 -p 8000 abacus_site.asgi:application
+```
 
-## Verification and next steps
+## Configuration and project guides
 
-The setup commands above were checked against `manage.py`, `requirements.txt`, settings, URL routes, and migrations. A full PostgreSQL-backed installation and browser workflow were **not run** during this documentation review. The standard commands to run after configuring a local database are:
+The [project map](docs/PROJECT_STRUCTURE.md), [portal workflow](docs/EMESYS_Portal_Workflow_Guide.md), and [feature map](FEATURE_MAP.md) describe the modules and data flows. Historical template backups are not active templates. The optional media utilities may need FFmpeg and provider credentials. Inspect data/setup/recovery scripts before running them; they may change existing records.
+
+Use a dedicated local PostgreSQL database. The public site, portal and administration are at `/`, `/portal/` and `/admin/`. Use synthetic account and learning data. The repo has no verified public demo or curated walkthrough.
+
+## Engineering notes
+
+- Access rules are centralized in `dashboard/access_control.py` and role decorators, instead of being repeated across templates.
+- Dashboard metrics live in `dashboard/services/dashboard_metrics.py` and are exposed through focused snapshot APIs.
+- Notifications are generated by model signals and delivered through the Channels consumer.
+- AI integrations are optional. Core learning, assessment, and reporting flows should remain usable without an API key.
+- Local development uses an in-memory channel layer and local-memory cache unless Redis is explicitly enabled.
+
+## Validation
+
+Before opening a pull request, run:
 
 ```bash
 python manage.py check
+python manage.py makemigrations --check --dry-run
 python manage.py test
 ```
 
-The three top-level app test modules currently contain placeholders rather than behavioral tests. Prioritize tests for role boundaries, parent–student access, teacher section access, exam submissions, and notifications. Add a small repeatable seed command using synthetic data, a dependency lock, and CI before describing the project as reliably reproducible.
+Full database-backed local installation and browser workflows were not verified during this documentation review. The repository currently needs broader automated coverage. Priority areas are role authorization, cross-section data isolation, grading transitions, notification delivery, and parent-child access.
 
-## Demo and screenshots
+## Production checklist
 
-No public demo URL was confirmed. The repository includes static site assets, but no curated walkthrough screenshots. Add a public landing page, one student dashboard, and one teacher workflow captured from a local synthetic dataset. Do not use real student records in portfolio images.
+- Set `DJANGO_DEBUG=False` and use a unique secret key
+- Configure deployment hosts, CSRF origins, and secure cookies
+- Use managed PostgreSQL and Redis services
+- Run migrations during deployment
+- Serve static/media files through dedicated storage or a reverse proxy
+- Configure SendGrid sender verification
+- Store every credential in the deployment platform's secret manager
+
+## Roadmap
+
+- Expand authorization and workflow integration tests
+- Add auditable grade and attendance history
+- Add intervention workflows for at-risk students
+- Provide OpenAPI documentation for dashboard endpoints
+- Containerize the application and add CI checks
+- Add accessible, exportable parent progress reports
+
+## License
+
+No license has been declared yet. Add a license before accepting external contributions or reuse.
